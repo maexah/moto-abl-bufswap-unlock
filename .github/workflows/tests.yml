@@ -1,0 +1,21 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Python version
+        run: python3 --version
+      - name: Run offline tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Verify deterministic payload build
+        run: |
+          python3 abl_bufswap.py build --outdir /tmp/payloads
+          sha256sum /tmp/payloads/nonpkg_A.bin /tmp/payloads/pkg_empty_recipe.bin
+          test "$(sha256sum /tmp/payloads/nonpkg_A.bin | cut -d' ' -f1)" = "e075f2f51cad23d0537186cfcd50f911ea954f9c2e32a437f45327f1b7899bbb"
+          test "$(sha256sum /tmp/payloads/pkg_empty_recipe.bin | cut -d' ' -f1)" = "1dd72227508ca33b74a35bac40a0b8cf6d27dd25abb1bd53817930d6da85c9c3"

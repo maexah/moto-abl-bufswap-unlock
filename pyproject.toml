@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "abl-bufswap-unlock"
+version = "1.0.0"
+description = "Reproducible ABL CmdFlash buffer-swap bootloader unlock for Moto G Play 2024 (fogona)"
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "MIT"}
+authors = [{name = "Alexah Woods"}]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Security",
+    "Topic :: System :: Hardware",
+]
+
+[project.scripts]
+abl-bufswap = "abl_bufswap:main"
+
+[tool.setuptools]
+py-modules = ["abl_bufswap"]
