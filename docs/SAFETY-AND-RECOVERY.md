@@ -107,5 +107,6 @@ and DeviceInfo persist. If a later step fails:
 
 - Use only on devices you own or are explicitly authorized to modify.
 - Do not commit proprietary firmware blobs, personal data, or third-party
-  credentials to public repositories. This repository is private.
+  credentials to public repositories. This repository is public under MIT;
+  keep private device data and firmware out of it.
 - No license for redistribution is granted by this research record.
