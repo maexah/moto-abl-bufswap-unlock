@@ -12,6 +12,14 @@ the redacted transcript in
 [`docs/XDA-POST.md`](docs/XDA-POST.md).
 [Latest release](https://github.com/maexah/moto-abl-bufswap-unlock/releases/latest).
 
+## Related project: working custom recovery
+
+Once the bootloader is unlocked, a verified OrangeFox R12.0_0 recovery port for
+the same `fogona` / stock Android 14 `U1TFS34.100-35-4-1` build is available at
+[maexah/moto-fogona-orangefox-recovery](https://github.com/maexah/moto-fogona-orangefox-recovery).
+It has working `/data` metadata + FBE decryption, internal storage, ADB and MTP
+(the stock 35-4-1 kernel modules and KeyMint/QSEECom recovery fixes are baked in).
+
 > **Warning:** This is a research/unlock tool for devices you own and can
 > afford to wipe or brick. The unlock step **erases userdata and metadata**
 > and permanently changes the bootloader unlock state. Read
