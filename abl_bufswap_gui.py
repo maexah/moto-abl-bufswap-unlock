@@ -845,8 +845,8 @@ class UnlockApp:
             "Every other Motorola phone and every unchecked bootloader build\n"
             "is blocked.\n"
             "\n"
-            "The tool will not press the phone buttons for you and will not\n"
-            "skip the Phase A/B output checks. No Motorola firmware is included.\n"
+            "The tool stops if the Phase A/B output does not match. No Motorola\n"
+            "firmware is included.\n"
             "\n"
             "Your phone. Your risk."
         )

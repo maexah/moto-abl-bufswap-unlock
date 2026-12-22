@@ -18,8 +18,8 @@ The exploit has three host-side phases:
      the code check because of state2 and asks for on-device confirmation.
 
 WARNING: phase 3 erases userdata + metadata and permanently unlocks the
-bootloader. This tool does not automatically confirm; a human must select
-UNLOCK THE BOOTLOADER and press Power on the phone.
+bootloader. The final confirmation screen is on the phone: select UNLOCK THE
+BOOTLOADER with the Volume keys and press Power.
 """
 from __future__ import annotations
 
@@ -464,7 +464,7 @@ def cmd_exploit(args: argparse.Namespace) -> int:
             return 1
         logger.line("Phase B OK: empty-recipe package accepted. RAM state2 is set (0x3579).")
         logger.line("")
-        logger.line("NEXT STEP (physical confirmation required):")
+        logger.line("NEXT STEP (confirm on the phone):")
         serial_opt = f"--serial {args.serial} " if args.serial else ""
         untested_opt = " --allow-untested-build" if verdict == "checked_untested" else ""
         logger.line(f"  python3 abl_bufswap.py unlock {serial_opt}--confirm-data-wipe{untested_opt}")
@@ -541,8 +541,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         description="ABL CmdFlash buffer-swap bootloader unlock tool (tested on fogona).",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=("Run a subcommand --help for details. This tool NEVER confirms on-device "
-                "prompts automatically; a human must use the phone's buttons."))
+        epilog=("Run a subcommand --help for details. The final confirmation screen "
+                "appears on the phone: use the Volume keys to select UNLOCK THE "
+                "BOOTLOADER and Power to confirm."))
     sub = p.add_subparsers(dest="subcommand", required=True)
 
     b = sub.add_parser("build", help="build payloads offline")

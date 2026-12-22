@@ -65,11 +65,10 @@ fuse is not yet blown, that write blows it. **The fuse is one-way.**
 - **Manual commands bypass tool guards:** If you run raw fastboot commands,
   the CLI/GUI allowlist cannot stop you. Verify the exact `version-bootloader`
   against `docs/BUILD-COMPATIBILITY.md` before flashing anything.
-- **On-device confirmation is required:** `0x30ad0(1)` blocks until a human
-  selects `UNLOCK THE BOOTLOADER` and presses Power. The CLI never bypasses
-  or automates this confirmation; if you choose `DO NOT UNLOCK`, the flow
-  aborts before wiping or persisting unlock (RAM state2 remains only until
-  reboot).
+- **On-device confirmation is required:** `0x30ad0(1)` blocks until
+  `UNLOCK THE BOOTLOADER` is selected with the Volume keys and Power is
+  pressed. If you choose `DO NOT UNLOCK`, the flow aborts before wiping or
+  persisting unlock (RAM state2 remains only until reboot).
 
 ## Preflight checklist
 

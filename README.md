@@ -36,8 +36,7 @@ if Phase A does not fail or Phase B does not return `OKAY`.
    commands with the payload files, `fastboot oem unlock`, reboot, verify.
 2. **CLI / script** — `abl_bufswap.py` has `build`, `check`, `exploit`,
    `unlock`, `verify` and refuses wrong phones, unchecked bootloaders and
-   untested builds unless `--allow-untested-build` is passed. It never presses
-   the phone buttons.
+   untested builds unless `--allow-untested-build` is passed.
 3. **GUI** — `abl_bufswap_gui.py` (Tkinter, Linux/macOS/Windows with Python +
    tkinter) walks through the same steps with checkboxes and typed
    confirmations. Try it with no phone using `--demo`; details in
@@ -45,8 +44,8 @@ if Phase A does not fail or Phase B does not return `OKAY`.
    [`preview/gui-test-build.html`](preview/gui-test-build.html).
 
 All three paths require the same payload hashes, the same Phase A/B result
-(`FAILED` then `OKAY`), and physical confirmation on the phone screen
-(Volume keys to `UNLOCK THE BOOTLOADER`, Power to confirm).
+(`FAILED` then `OKAY`), and confirmation on the phone screen (Volume keys to
+`UNLOCK THE BOOTLOADER`, Power to confirm).
 
 ## Related project: working custom recovery
 
@@ -163,8 +162,8 @@ Read [`docs/SAFETY-AND-RECOVERY.md`](docs/SAFETY-AND-RECOVERY.md). In short:
 - Back up anything important on the phone.
 - Always pass `--serial <your-serial>` if more than one fastboot device is
   connected.
-- The tool **never confirms on-device prompts automatically**; you must press
-  the phone's Volume and Power buttons.
+- The final unlock confirmation is on the phone screen: use the Volume keys
+  to select `UNLOCK THE BOOTLOADER` and Power to confirm.
 
 ### 1. Get the code and verify payloads offline
 

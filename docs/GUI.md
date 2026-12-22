@@ -52,8 +52,8 @@ The GUI applies the same allowlist as the CLI (`abl_compat.py`,
   unlocked; other values are blocked.
 - Phase A must print `FAILED` and Phase B must print `OKAY` before the unlock
   step is reachable.
-- Unlock requires the checkbox + typing `UNLOCK`; the phone's physical
-  Volume/Power confirmation still has to be pressed by a human.
+- Unlock requires the checkbox + typing `UNLOCK`; the final Volume/Power
+  confirmation is done on the phone screen.
 
 The GUI has not been tested against a real phone end-to-end; only the
 simulation backend and shared payload/CLI logic have been tested. Treat live

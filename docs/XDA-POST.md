@@ -277,11 +277,11 @@ transcript is in the repo under `evidence/run-2026-12-18.log`.
 - **Will this work on other Moto devices/builds?** Not other phones: the GUI/CLI hard-block anything whose `product` is not `fogona`. For this phone, all 21 available Android 13/14 `fogona` bootloader builds were statically checked and accepted; only `35-4-1` is hardware-tested, the other 20 are untested and require the untested-risk acknowledgement. Unchecked builds and other models are blocked; post your `version-bootloader` in the thread if it is not in the compatibility table.
 - **Data safety:** `exploit` only changes RAM; `unlock` is the permanent,
   destructive step. The CLI refuses `unlock` unless `--confirm-data-wipe` is
-  supplied (plus `--allow-untested-build` on untested builds) and never
-  automates the on-screen button press. The GUI requires checkboxes and typing
-  `UNLOCK` before the final button is enabled, and still leaves the physical
-  Volume/Power confirmation to you. Manual commands have no gates: verify
-  `product`, `version-bootloader` and every output yourself.
+  supplied (plus `--allow-untested-build` on untested builds). The GUI
+  requires checkboxes and typing `UNLOCK` before the final button is enabled.
+  The final confirmation screen is on the phone (Volume keys -> UNLOCK THE
+  BOOTLOADER, Power). Manual commands have no gates: verify `product`,
+  `version-bootloader` and every output yourself.
 
 ## Credits / license
 
