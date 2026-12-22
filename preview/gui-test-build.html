@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fogona unlock - TEST BUILD</title>
+<style>
+  :root {
+    --bg: #c0c0c0;
+    --panel: #ffffff;
+    --text: #000000;
+    --dim: #555555;
+    --navy: #000080;
+    --red: #9b0000;
+    --redbg: #ffe4e4;
+    --amber: #7a4b00;
+    --amberbg: #fff2bf;
+    --green: #1f5d1f;
+    --greenbg: #e4f2e4;
+    --logbg: #000000;
+    --logfg: #d0d0d0;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+  body { font-family: Tahoma, Verdana, "DejaVu Sans", sans-serif; font-size: 14px; line-height: 1.35; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  .banner { background: var(--navy); color: #fff; display: flex; justify-content: space-between; gap: 12px; padding: 7px 10px; font-weight: bold; font-size: 13px; }
+  .banner .mode { color: #ffff66; white-space: nowrap; }
+  .strip { background: #ffffb0; color: #5a3000; border-bottom: 1px solid var(--amber); padding: 4px 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; font-weight: bold; }
+  .strip .simmsg { flex: 1 1 240px; }
+  .strip select, .strip button { font: inherit; font-weight: normal; }
+  .body { display: flex; gap: 8px; padding: 8px 8px 4px; align-items: flex-start; }
+  .sidebar { width: 150px; flex: 0 0 150px; font-size: 13px; }
+  .sidebar .st { padding: 4px 4px; color: var(--dim); white-space: nowrap; }
+  .sidebar .st.done { color: var(--green); }
+  .sidebar .st.cur { background: var(--navy); color: #fff; font-weight: bold; }
+  .main { flex: 1 1 auto; min-width: 0; }
+  h1 { font-size: 20px; margin: 0 0 6px; letter-spacing: 0.2px; }
+  .panel { background: var(--panel); border: 1px solid #404040; padding: 10px; margin-bottom: 8px; }
+  .panel.red { background: #fff4f4; border: 3px solid var(--red); }
+  .panel.amber { background: var(--amberbg); border: 2px solid #8a5a00; color: var(--amber); }
+  .panel.green { background: var(--greenbg); border: 2px solid #2f6f2f; color: var(--green); }
+  .panel.red .ptitle { color: var(--red); font-weight: bold; font-size: 15px; margin-bottom: 6px; }
+  .panel.amber .ptitle { font-weight: bold; font-size: 15px; margin-bottom: 4px; }
+  .panel.green .ptitle { font-weight: bold; font-size: 15px; margin-bottom: 4px; }
+  .mono { font-family: Consolas, "Courier New", "DejaVu Sans Mono", monospace; font-size: 13px; white-space: pre-wrap; margin: 0; }
+  .warnbox { background: #fff4f4; border: 3px solid var(--red); padding: 10px; margin-bottom: 8px; }
+  .warnbox .ptitle { color: var(--red); font-weight: bold; font-size: 15px; margin-bottom: 6px; }
+  .warnbox .mono { font-size: 13px; }
+  .checks { background: #fff; border: 1px solid #404040; padding: 6px 8px; margin-bottom: 8px; }
+  .checks label { display: flex; gap: 6px; align-items: flex-start; padding: 3px 0; font-size: 13px; }
+  input[type=checkbox] { margin-top: 2px; }
+  .info { background: #f7f7f7; border: 1px solid #808080; padding: 8px 10px; margin-bottom: 8px; }
+  .kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; font-family: Consolas, "Courier New", "DejaVu Sans Mono", monospace; font-size: 13px; }
+  .kv .v { overflow-wrap: anywhere; }
+  .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 8px; }
+  .row .left { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { font-family: inherit; font-size: 13px; font-weight: bold; padding: 5px 12px; background: var(--bg); color: #000; border: 2px outset #e8e8e8; cursor: pointer; }
+  button:active:not(:disabled) { border-style: inset; }
+  button:disabled { color: #777; cursor: default; border-style: outset; }
+  button.danger:not(:disabled) { background: #a00000; color: #fff; border-color: #d08080; }
+  .fakebtn { display: inline-block; }
+  .typerow { margin-top: 8px; font-size: 13px; }
+  .typerow input[type=text] { font-family: Consolas, monospace; font-size: 13px; padding: 2px 4px; width: 110px; border: 2px inset #e0e0e0; background: #fff; }
+  .hidden { display: none !important; }
+  .logtitle { font-weight: bold; font-size: 13px; margin: 2px 8px 2px; }
+  .log { background: var(--logbg); color: var(--logfg); font-family: Consolas, "Courier New", "DejaVu Sans Mono", monospace; font-size: 12px; padding: 6px 8px; height: 170px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 8px; border: 2px inset #808080; }
+  .status { border-top: 1px solid #808080; border-bottom: 1px solid #808080; padding: 3px 8px; font-size: 12px; margin-top: 4px; background: var(--bg); }
+  .foot { text-align: center; font-size: 11px; color: #444; padding: 6px 8px 12px; }
+  @media (max-width: 720px) {
+    body { font-size: 13px; }
+    .banner { flex-direction: column; gap: 2px; }
+    .body { flex-direction: column; }
+    .sidebar { width: 100%; flex: none; display: flex; flex-wrap: wrap; gap: 2px 6px; }
+    .sidebar .st { white-space: normal; }
+    h1 { font-size: 17px; }
+    .mono, .warnbox .mono, .kv { font-size: 12px; }
+    .log { height: 150px; }
+    .row button { flex: 1 1 45%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner">
+    <span>MOTO G PLAY 2024 (FOGONA) BOOTLOADER UNLOCK</span>
+    <span class="mode">TEST BUILD - SIMULATION</span>
+  </div>
+  <div class="strip">
+    <span class="simmsg">SIMULATION - no phone contacted, no fastboot commands sent.</span>
+    <label for="scenario">Scenario:</label>
+    <select id="scenario">
+      <option value="tested">1. Tested 35-4-1 - full unlock</option>
+      <option value="untested">2. Checked 35-14-1-23 (untested) - full unlock</option>
+      <option value="android13_checked">3. Checked Android 13 build (untested)</option>
+      <option value="already_unlocked">4. Already unlocked</option>
+      <option value="phase_a_ok">5. Phase A returns OKAY (safety stop)</option>
+      <option value="phase_b_fail">6. Phase B fails (safety stop)</option>
+      <option value="wrong_device">7. Different Motorola phone (hard stop)</option>
+      <option value="unknown_build">8. Unchecked fogona bootloader (hard stop)</option>
+    </select>
+    <button id="reset">RESET</button>
+  </div>
+  <div class="body">
+    <div class="sidebar" id="sidebar"></div>
+    <div class="main" id="main"></div>
+  </div>
+  <div class="logtitle">FASTBOOT OUTPUT</div>
+  <pre class="log" id="log"></pre>
+  <div class="status" id="status">Ready.</div>
+  <div class="foot">Static click-through test build for UI review. No phone code runs here.<br>The real GUI uses the same screens and text.</div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var STEPS = ["READ FIRST", "CONNECT", "PHASE A/B", "UNLOCK", "VERIFY"];
+  var SCENARIOS = {
+    tested: {
+      label: "1. Tested 35-4-1 - full unlock", serial: "SIM0001", product: "fogona",
+      mbm: "MBM-3.0-fogona-8a6797a117f-240930-U1TFS34.100-35-4-1-21139",
+      securestate: "oem_locked"
+    },
+    untested: {
+      label: "2. Checked 35-14-1-23 (untested) - full unlock", serial: "SIM0002", product: "fogona",
+      mbm: "MBM-3.0-fogona-c4cd6cf87739-260924-U1TFS34.100-35-14-1-23-b60dc8",
+      securestate: "oem_locked"
+    },
+    already_unlocked: {
+      label: "4. Already unlocked", serial: "SIM0003", product: "fogona",
+      mbm: "MBM-3.0-fogona-8a6797a117f-240930-U1TFS34.100-35-4-1-21139",
+      securestate: "flashing_unlocked"
+    },
+    phase_a_ok: {
+      label: "5. Phase A returns OKAY (safety stop)", serial: "SIM0004", product: "fogona",
+      mbm: "MBM-3.0-fogona-8a6797a117f-240930-U1TFS34.100-35-4-1-21139",
+      securestate: "oem_locked"
+    },
+    phase_b_fail: {
+      label: "6. Phase B fails (safety stop)", serial: "SIM0005", product: "fogona",
+      mbm: "MBM-3.0-fogona-8a6797a117f-240930-U1TFS34.100-35-4-1-21139",
+      securestate: "oem_locked"
+    },
+    wrong_device: {
+      label: "7. Different Motorola phone (hard stop)", serial: "SIM0006", product: "devon",
+      mbm: "MBM-3.0-devon-7d4f1e6a2c18-250314-U1TFS34.100-35-4-1-21139",
+      securestate: "oem_locked"
+    },
+    unknown_build: {
+      label: "8. Unchecked fogona bootloader (hard stop)", serial: "SIM0007", product: "fogona",
+      mbm: "MBM-3.0-fogona-111111111111-270101-U1TFS34.100-35-99-00000",
+      securestate: "oem_locked"
+    },
+    android13_checked: {
+      label: "3. Checked Android 13 build (untested)", serial: "SIM0008", product: "fogona",
+      mbm: "MBM-3.0-fogona-b6b9a351004-240725-T3TFS33.66-56-3-2d71a0",
+      securestate: "oem_locked"
+    }
+  };
+  // Every fogona MBM build available on mirrors.lolinet.com was statically
+  // checked. Value: [build id, android version, hardware-tested].
+  var ALLOWED_MBM = {
+    "MBM-3.0-fogona-b6b9a351004-240725-T3TFS33.66-37-2-2-3-330494": ["T3TFS33.66-37-2-2-3", "13", false],
+    "MBM-3.0-fogona-b6b9a351004-240725-T3TFS33.66-43-1-2-ea6c35": ["T3TFS33.66-43-1-2", "13", false],
+    "MBM-3.0-fogona-b6b9a351004-240725-T3TFS33.66-56-3-2d71a0": ["T3TFS33.66-56-3", "13", false],
+    "MBM-3.0-fogona-8a6797a117f-240807-U1TF34.100-35-a47e75": ["U1TF34.100-35", "14", false],
+    "MBM-3.0-fogona-8a6797a117f-240823-U1TF34.100-35-02ab0": ["U1TF34.100-35-CC", "14", false],
+    "MBM-3.0-fogona-8a6797a117f-240930-U1TFS34.100-35-1-5203b0": ["U1TFS34.100-35-1", "14", false],
+    "MBM-3.0-fogona-8a6797a117f-240930-U1TFS34.100-35-4-1-21139": ["U1TFS34.100-35-4-1", "14", true],
+    "MBM-3.0-fogona-8a6797a117f-241126-U1TFS34.100-35-2-6bc15": ["U1TFS34.100-35-2", "14", false],
+    "MBM-3.0-fogona-8a6797a117f-241126-U1TFS34.100-35-4-4-7b2a4": ["U1TFS34.100-35-4-4", "14", false],
+    "MBM-3.0-fogona-8a6797a117f-250127-U1TFS34.100-35-3-e4d1f6": ["U1TFS34.100-35-3", "14", false],
+    "MBM-3.0-fogona-8a6797a117f-250127-U1TFS34.100-35-4-6-171a44": ["U1TFS34.100-35-4-6", "14", false],
+    "MBM-3.0-fogona-8a6797a117f-250324-U1TFS34.100-35-4-4f3b6f": ["U1TFS34.100-35-4", "14", false],
+    "MBM-3.0-fogona-8a6797a117f-250324-U1TFS34.100-35-4-8-dd1b4": ["U1TFS34.100-35-4-8", "14", false],
+    "MBM-3.0-fogona-8a6797a117f-250708-U1TFS34.100-35-14-1-2-2cb84": ["U1TFS34.100-35-14-1-2", "14", false],
+    "MBM-3.0-fogona-8a6797a117f-250708-U1TFS34.100-35-5-5-1-ffa7d2": ["U1TFS34.100-35-5-5-1", "14", false],
+    "MBM-3.0-fogona-8a6797a117f-250831-U1TFS34.100-35-14-1-4-1ab43": ["U1TFS34.100-35-14-1-4", "14", false],
+    "MBM-3.0-fogona-8a6797a117f-250831-U1TFS34.100-35-5-5-2-431a6": ["U1TFS34.100-35-5-5-2", "14", false],
+    "MBM-3.0-fogona-a467e03d073d-260622-U1TFS34.100-35-5-5-8-5f991a": ["U1TFS34.100-35-5-5-8", "14", false],
+    "MBM-3.0-fogona-a467e03d073d-260924-U1TFS34.100-35-5-5-11-a8ffb5": ["U1TFS34.100-35-5-5-11", "14", false],
+    "MBM-3.0-fogona-c4cd6cf87739-260723-U1TFS34.100-35-14-1-21-e7791": ["U1TFS34.100-35-14-1-21", "14", false],
+    "MBM-3.0-fogona-c4cd6cf87739-260924-U1TFS34.100-35-14-1-23-b60dc8": ["U1TFS34.100-35-14-1-23", "14", false]
+  };
+  var state = {};
+  var logEl = document.getElementById("log");
+  var mainEl = document.getElementById("main");
+  var sideEl = document.getElementById("sidebar");
+  var statusEl = document.getElementById("status");
+  var selEl = document.getElementById("scenario");
+
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function addLog(line) {
+    logEl.textContent += (logEl.textContent ? "\n" : "") + line;
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function setStatus(s) { statusEl.textContent = s; }
+  function reset() {
+    state = {
+      scenario: selEl.value,
+      step: 0,
+      warn: [false, false, false],
+      scanned: false,
+      info: null,
+      verdict: null,
+      untestedAck: false,
+      phase: "idle",
+      unlockAck: false,
+      unlockWord: "",
+      unlockSucceeded: false,
+      waiting: false,
+      rebooted: false,
+      verified: false,
+      rebootAndroid: false
+    };
+    logEl.textContent = "";
+    addLog("# test build scenario: " + SCENARIOS[state.scenario].label);
+    addLog("# no phone is contacted in simulation mode");
+    render();
+  }
+  function renderSidebar() {
+    var html = "<div style='font-weight:bold;padding:2px 4px 4px'>STEPS</div>";
+    STEPS.forEach(function (name, i) {
+      var cls = "st" + (i === state.step ? " cur" : (i < state.step ? " done" : ""));
+      var pre = i === state.step ? "&gt; " : (i < state.step ? "  " : "  ");
+      html += "<div class='" + cls + "'>" + pre + (i + 1) + ". " + esc(name) + "</div>";
+    });
+    sideEl.innerHTML = html;
+  }
+  function warnButton() {
+    var ok = state.warn[0] && state.warn[1] && state.warn[2];
+    var b = document.getElementById("warnContinue");
+    if (b) b.disabled = !ok;
+  }
+  function connectButton() {
+    var b = document.getElementById("connectContinue");
+    if (!b) return;
+    if (state.verdict === "tested") b.disabled = false;
+    else if (state.verdict === "checked_untested") b.disabled = !state.untestedAck;
+    else b.disabled = true;
+  }
+  function unlockButton() {
+    var b = document.getElementById("unlockBtn");
+    if (!b) return;
+    if (state.unlockSucceeded || state.waiting) { b.disabled = true; return; }
+    b.disabled = !(state.unlockAck && state.unlockWord.trim() === "UNLOCK");
+  }
+  function render() {
+    renderSidebar();
+    var s = state.step;
+    if (s === 0) renderWarning();
+    if (s === 1) renderConnect();
+    if (s === 2) renderPhase();
+    if (s === 3) renderUnlock();
+    if (s === 4) renderVerify();
+  }
+
+  function renderWarning() {
+    mainEl.innerHTML =
+      "<h1>READ THIS FIRST</h1>" +
+      "<div class='warnbox'>" +
+      "<div class='ptitle'>! STOP - READ BEFORE YOU DO ANYTHING !</div>" +
+      "<pre class='mono'>" +
+      "This is not an official Motorola or Lenovo unlock. It abuses a bug\n" +
+      "in ABL's CmdFlash fastboot handler to unlock a Moto G Play 2024\n" +
+      "(fogona / XT2413-1) without an unlock code.\n\n" +
+      "  - UNLOCKING ERASES userdata and metadata. Photos, apps,\n" +
+      "    accounts and internal storage are gone. Back up first.\n" +
+      "  - THE UNLOCK IS PERMANENT. There is no undo. The warranty\n" +
+      "    fuse may be blown (iswarrantyvoid: yes).\n" +
+      "  - THIS CAN BRICK THE PHONE. A wrong build, bad cable, power\n" +
+      "    loss or failed write can kill it. Use a phone you can\n" +
+      "    afford to lose.\n\n" +
+      "Tested on hardware ONLY on fogona build U1TFS34.100-35-4-1\n" +
+      "(MBM-3.0-fogona-8a6797a117f-240930).\n" +
+      "20 other Android 13 and Android 14 fogona builds were checked\n" +
+      "statically only. They are UNTESTED on hardware: the tool lets you\n" +
+      "try them after an extra acknowledgement, at your own risk.\n" +
+      "Every other Motorola phone and every unchecked bootloader build\n" +
+      "is blocked.\n\n" +
+      "The tool will not press the phone buttons for you and will not\n" +
+      "skip the Phase A/B output checks. No Motorola firmware is included.\n\n" +
+      "Your phone. Your risk." +
+      "</pre></div>" +
+      "<div class='checks'>" +
+      ["I have backed up this phone. I know unlocking erases userdata and metadata.",
+       "I understand the unlock is permanent and can brick the phone.",
+       "I own this phone and I accept the risk."].map(function (t, i) {
+        return "<label><input type='checkbox' id='warn" + i + "'" + (state.warn[i] ? " checked" : "") + "><span>" + esc(t) + "</span></label>";
+      }).join("") +
+      "</div>" +
+      "<div class='row'><div class='left'><button id='quitBtn'>QUIT</button></div>" +
+      "<button id='warnContinue'>I UNDERSTAND - CONTINUE TO DEVICE CHECK &gt;</button></div>";
+    ["warn0", "warn1", "warn2"].forEach(function (id, i) {
+      document.getElementById(id).addEventListener("change", function (e) {
+        state.warn[i] = e.target.checked; warnButton();
+      });
+    });
+    document.getElementById("warnContinue").addEventListener("click", function () { state.step = 1; render(); });
+    document.getElementById("quitBtn").addEventListener("click", function () {
+      setStatus("Closed (in the real tool this exits).");
+    });
+    warnButton();
+    setStatus("Simulation mode - scenario: " + SCENARIOS[state.scenario].label);
+  }
+
+  function renderConnect() {
+    var html =
+      "<h1>PUT THE PHONE IN FASTBOOT MODE</h1>" +
+      "<div class='panel'><pre class='mono'>" +
+      "Power the phone off. Hold Volume Down + Power until the fastboot\n" +
+      "screen appears.\n\n" +
+      "If Android is running with USB debugging enabled, you can use:\n" +
+      "    adb reboot bootloader\n\n" +
+      "Plug in the USB cable. On Windows, install the Motorola USB driver\n" +
+      "if fastboot cannot see the phone. Close other fastboot tools.\n\n" +
+      "Click SCAN FOR PHONE. If more than one fastboot device is listed,\n" +
+      "unplug the extras and scan again." +
+      "</pre></div>";
+    if (!state.scanned) {
+      html += "<div class='info'>Not scanned yet.</div>";
+    } else {
+      var inf = state.info;
+      html += "<div class='info'><div class='kv'>" +
+        "<span>serial:</span><span class='v'>" + esc(inf.serial) + "</span>" +
+        "<span>product:</span><span class='v'>" + esc(inf.product) + "</span>" +
+        "<span>securestate:</span><span class='v'>" + esc(inf.securestate) + "</span>" +
+        "<span>version-bootloader:</span><span class='v'>" + esc(inf.mbm) + "</span>" +
+        "<span>current-slot:</span><span class='v'>b</span>" +
+        "<span>iswarrantyvoid:</span><span class='v'>yes</span>" +
+        "</div></div>";
+      if (state.verdict === "wrong_device") {
+        html += "<div class='panel red'><div class='ptitle'>WRONG PHONE - STOP</div>" +
+          "<div>This tool only works on the Moto G Play 2024 (fogona / XT2413-1).<br>" +
+          "fastboot reports product: " + esc(inf.product || "<not reported>") + ".<br><br>" +
+          "Nothing has been written. Do not run Phase A/B or unlock on<br>" +
+          "this phone. A different Motorola model has different ABL code<br>" +
+          "and this exploit does not apply to it.</div></div>";
+      } else if (state.verdict === "unlocked") {
+        html += "<div class='panel green'><div class='ptitle'>ALREADY UNLOCKED</div>" +
+          "<div>securestate is flashing_unlocked. The bootloader is already unlocked.<br>" +
+          "This tool has nothing to do on this phone. Close it and reboot the phone.</div></div>";
+      } else if (state.verdict === "tested") {
+        html += "<div class='panel green'><div class='ptitle'>TESTED BOOTLOADER MATCH</div>" +
+          "<div>This phone matches the tested fogona build<br>U1TFS34.100-35-4-1 (MBM-3.0-fogona-8a6797a117f-240930).<br>" +
+          "Baseline securestate is oem_locked. Phase A/B is next.</div></div>";
+      } else if (state.verdict === "checked_untested") {
+        var allowed = ALLOWED_MBM[inf.mbm] || ["unknown", "?", false];
+        var extra = "";
+        if (allowed[1] === "13") {
+          extra = "<br>This is an Android 13 era bootloader. The ABL chain, the XBL<br>" +
+                  "storage transaction path and prov64.mbn match the tested build;<br>" +
+                  "TZ/keymaster are the matching older files and are not hardware-<br>" +
+                  "tested with this unlock.<br>";
+        }
+        html += "<div class='panel amber'><div class='ptitle'>UNTESTED BOOTLOADER (STATIC CHECK ONLY)</div>" +
+          "<pre class='mono' style='color:inherit'>" +
+          "Build: " + esc(allowed[0]) + " (Android " + esc(allowed[1]) + ")\n" +
+          "MBM:   " + esc(inf.mbm) + "\n\n" +
+          "This ABL image was checked statically: it has the same CmdFlash\n" +
+          "buffer swap, debug_token state2 setter and unlock state2 check as\n" +
+          "the tested build. It has NOT been run on a real phone.\n" +
+          "It may fail, wipe the phone, or leave it locked/unrecoverable.\n" +
+          extra + "\n" +
+          "Phase A/B does not write any partitions, so try that first. If\n" +
+          "Phase A does not return FAILED or Phase B does not return OKAY,\n" +
+          "stop and do not run unlock." +
+          "</pre>" +
+          "<label style='display:flex;gap:6px;align-items:flex-start;margin-top:6px'><input type='checkbox' id='untestedAck'" +
+          (state.untestedAck ? " checked" : "") + "><span>I know this bootloader is untested on hardware and I still want to continue.</span></label></div>";
+      } else {
+        html += "<div class='panel red'><div class='ptitle'>UNSUPPORTED BOOTLOADER - STOP</div>" +
+          "<div>This is a fogona phone, but fastboot reports a bootloader build<br>" +
+          "that is not in the checked list: " + esc(inf.mbm || "<not reported>") + ".<br><br>" +
+          "The tool accepts only the 21 fogona MBM builds from the<br>" +
+          "available factory firmware (one hardware-tested, 20 statically<br>" +
+          "checked only). This build has not been checked and is blocked.<br><br>" +
+          "Nothing has been written. Do not run Phase A/B or unlock on this<br>" +
+          "build. Post the version-bootloader string in the thread if you<br>" +
+          "want it looked at.</div></div>";
+      }
+    }
+    html += "<div class='row'><div class='left'><button id='scanBtn'>SCAN FOR PHONE</button></div>" +
+      "<button id='connectContinue'>CONTINUE TO PHASE A/B &gt;</button></div>";
+    mainEl.innerHTML = html;
+    document.getElementById("scanBtn").addEventListener("click", function () {
+      if (state.verdict) return;
+      var sc = SCENARIOS[state.scenario];
+      state.info = { serial: sc.serial, product: sc.product, securestate: sc.securestate, mbm: sc.mbm };
+      state.scanned = true;
+      addLog("$ fastboot devices");
+      addLog(sc.serial + "\t fastboot");
+      addLog("$ fastboot -s " + sc.serial + " getvar product");
+      addLog("product: " + sc.product);
+      addLog("$ fastboot -s " + sc.serial + " getvar securestate");
+      addLog("securestate: " + sc.securestate);
+      addLog("$ fastboot -s " + sc.serial + " getvar version-bootloader");
+      addLog("(bootloader) version-bootloader: " + sc.mbm);
+      addLog("$ fastboot -s " + sc.serial + " getvar current-slot");
+      addLog("current-slot: b");
+      addLog("$ fastboot -s " + sc.serial + " getvar iswarrantyvoid");
+      addLog("iswarrantyvoid: yes");
+      addLog("Finished. Total time: 0.000s");
+      if (!sc.product || (sc.product !== "fogona" && sc.product !== "fogona_g")) state.verdict = "wrong_device";
+      else if (sc.securestate === "flashing_unlocked") state.verdict = "unlocked";
+      else if (sc.securestate !== "oem_locked") state.verdict = "bad_state";
+      else if (ALLOWED_MBM[sc.mbm] && ALLOWED_MBM[sc.mbm][2]) state.verdict = "tested";
+      else if (ALLOWED_MBM[sc.mbm]) state.verdict = "checked_untested";
+      else state.verdict = "unknown_bootloader";
+      render();
+      setStatus("Device scanned.");
+    });
+    document.getElementById("connectContinue").addEventListener("click", function () {
+      state.step = 2; render();
+    });
+    var ua = document.getElementById("untestedAck");
+    if (ua) ua.addEventListener("change", function (e) { state.untestedAck = e.target.checked; connectButton(); });
+    connectButton();
+    setStatus(state.scanned ? "Device scanned." : "Simulation mode - scenario: " + SCENARIOS[state.scenario].label);
+  }
+
+  function renderPhase() {
+    var html =
+      "<h1>PHASE A/B - RAM-ONLY SETUP</h1>" +
+      "<div class='panel'><pre class='mono'>" +
+      "This step sends two small files to the bootloader as debug_token.\n" +
+      "No partitions are written. It only sets a flag in fastboot RAM for\n" +
+      "this boot; rebooting clears it.\n\n" +
+      "  PHASE A   flash nonpkg_A.bin to debug_token\n" +
+      "            EXPECTED: FAILED. That failure is what swaps buffers.\n\n" +
+      "  PHASE B   flash pkg_empty_recipe.bin to debug_token\n" +
+      "            EXPECTED: OKAY, with:\n" +
+      "              Validating 'empty.recipe.xml'\n" +
+      "              Committing 'empty.recipe.xml'\n\n" +
+      "Do not unplug or reboot the phone between Phase A and Phase B." +
+      "</pre></div>" +
+      "<div class='info mono' id='phaseStatus'>" +
+      (state.phase === "idle" ? "Phase A: not run\nPhase B: not run" :
+       state.phase === "passed" ? "Phase A: PASS - FAILED as expected\nPhase B: PASS - OKAY" :
+       state.phase === "phase_a_fail" ? "Phase A: STOP - did not fail as expected\nPhase B: not run" :
+       "Phase A: PASS - FAILED as expected\nPhase B: STOP - did not return OKAY") +
+      "</div>";
+    if (state.phase !== "idle") {
+      if (state.phase === "passed") {
+        html += "<div class='panel green'><div class='ptitle'>PASS - RAM FLAG IS SET</div>" +
+          "<div>Phase A returned FAILED and Phase B returned OKAY.<br>" +
+          "state2 (0x3579) should now be set in RAM.<br><br>" +
+          "DO NOT REBOOT OR UNPLUG THE PHONE.<br>" +
+          "The next step erases userdata + metadata and permanently<br>" +
+          "unlocks the bootloader.</div></div>";
+      } else if (state.phase === "phase_a_fail") {
+        html += "<div class='panel red'><div class='ptitle'>STOP - PHASE A DID NOT FAIL</div>" +
+          "<div>Phase A returned OKAY or did not print FAILED. That is not how<br>" +
+          "the tested ABL behaves. Do not run unlock.<br><br>" +
+          "No persistent write was made. Reboot the phone and post the log<br>" +
+          "if you want help looking at it. Click RUN PHASE A + B to retry<br>" +
+          "after a reboot if you are sure the phone is still locked.</div></div>";
+      } else {
+        html += "<div class='panel red'><div class='ptitle'>STOP - PHASE B FAILED</div>" +
+          "<div>Phase B did not return OKAY. The RAM flag was not set and<br>" +
+          "nothing was unlocked.<br><br>" +
+          "No persistent write was made. You can unplug and reboot safely.<br>" +
+          "Click RUN PHASE A + B to retry, or post the log if you want help.</div></div>";
+      }
+    }
+    html += "<div class='row'><div class='left'><button id='runPhase'" +
+      (state.phase === "passed" ? " disabled" : "") + ">RUN PHASE A + PHASE B</button></div>" +
+      "<button id='phaseContinue'" + (state.phase === "passed" ? "" : " disabled") +
+      ">CONTINUE TO UNLOCK &gt;</button></div>";
+    mainEl.innerHTML = html;
+    document.getElementById("runPhase").addEventListener("click", function () {
+      var sc = state.scenario;
+      addLog("# simulated payloads generated (nonpkg_A.bin, pkg_empty_recipe.bin)");
+      addLog("$ fastboot -s " + SCENARIOS[sc].serial + " flash debug_token nonpkg_A.bin");
+      addLog("Warning: skip copying debug_token image avb footer (debug_token partition size: 0, debug_token image size: 256).");
+      addLog("Sending 'debug_token' (0 KB)                       OKAY [  0.001s]");
+      if (sc === "phase_a_ok") {
+        addLog("Writing 'debug_token'                              OKAY [  0.002s]");
+        addLog("Finished. Total time: 0.004s");
+        addLog("[exit 0]");
+        state.phase = "phase_a_fail"; render(); setStatus("Phase A did not fail - stopped."); return;
+      }
+      addLog("Writing 'debug_token'                              FAILED (remote: '')");
+      addLog("fastboot: error: Command failed");
+      addLog("[exit 1]");
+      addLog("$ fastboot -s " + SCENARIOS[sc].serial + " flash debug_token pkg_empty_recipe.bin");
+      addLog("Warning: skip copying debug_token image avb footer (debug_token partition size: 0, debug_token image size: 13568).");
+      addLog("Sending 'debug_token' (13 KB)                      OKAY [  0.001s]");
+      if (sc === "phase_b_fail") {
+        addLog("Writing 'debug_token'                              FAILED (remote: '')");
+        addLog("fastboot: error: Command failed");
+        addLog("[exit 1]");
+        state.phase = "phase_b_fail"; render(); setStatus("Phase B failed - stopped."); return;
+      }
+      addLog("Writing 'debug_token'                              (bootloader) Validating 'empty.recipe.xml'");
+      addLog("                                                   (bootloader) Committing 'empty.recipe.xml'");
+      addLog("OKAY [  0.009s]");
+      addLog("Finished. Total time: 0.012s");
+      addLog("[exit 0]");
+      state.phase = "passed"; render(); setStatus("Phase A/B passed. RAM flag is set.");
+    });
+    document.getElementById("phaseContinue").addEventListener("click", function () {
+      state.step = 3; render();
+    });
+    setStatus(state.phase === "passed" ? "Phase A/B passed. RAM flag is set." :
+      state.phase === "idle" ? "Simulation mode - scenario: " + SCENARIOS[state.scenario].label :
+      "Phase stopped - check the output.");
+  }
+
+  function renderUnlock() {
+    var html =
+      "<h1>UNLOCK BOOTLOADER - LAST WARNING</h1>" +
+      "<div class='warnbox'>" +
+      "<div class='ptitle'>! LAST CHANCE - THE NEXT STEP WIPES THE PHONE !</div>" +
+      "<pre class='mono'>" +
+      "fastboot oem unlock will run with no code. The phone will show\n" +
+      "its normal confirmation screen. On the phone:\n\n" +
+      "  1. Use the VOLUME keys to highlight UNLOCK THE BOOTLOADER.\n" +
+      "  2. Press POWER to confirm.\n" +
+      "  3. Choosing DO NOT UNLOCK THE BOOTLOADER aborts before the wipe.\n\n" +
+      "On confirm, ABL erases userdata and metadata, writes the unlock\n" +
+      "state and blows the warranty fuse if it is not already blown.\n" +
+      "There is no undo. Do not unplug the phone while this is running." +
+      "</pre>";
+    if (state.verdict === "checked_untested") {
+      html += "<div style='color:#9b0000;font-weight:bold;margin-top:6px'>REMINDER: THIS BOOTLOADER BUILD IS STATIC-CHECKED ONLY. IT IS UNTESTED ON HARDWARE AND MAY FAIL OR BRICK THE PHONE.</div>";
+    }
+    html += "</div><div class='checks'>" +
+      "<label><input type='checkbox' id='unlockAck'" + (state.unlockAck ? " checked" : "") +
+      (state.unlockSucceeded || state.waiting ? " disabled" : "") +
+      "><span>I understand ALL data on this phone will be erased and the bootloader will be permanently unlocked.</span></label>" +
+      "<div class='typerow'>Type UNLOCK to enable the button: " +
+      "<input type='text' id='unlockWord' value='" + esc(state.unlockWord) + "'" +
+      (state.unlockSucceeded || state.waiting ? " disabled" : "") + "></div></div>";
+    if (state.waiting) {
+      html += "<div class='panel amber'><div class='ptitle'>WAITING FOR CONFIRMATION ON THE PHONE</div>" +
+        "<div>On the phone: VOLUME keys -&gt; UNLOCK THE BOOTLOADER, then POWER.<br>" +
+        "Do not unplug the cable. Choosing DO NOT UNLOCK aborts cleanly.</div></div>";
+    } else if (state.unlockSucceeded) {
+      html += "<div class='panel green'><div class='ptitle'>BOOTLOADER IS UNLOCKED</div>" +
+        "<div>The unlock command returned OKAY.<br>The phone will have erased userdata + metadata.<br><br>" +
+        "Continue to reboot to bootloader and verify that securestate<br>is flashing_unlocked.</div></div>";
+    }
+    html += "<div class='row'><div class='left'><button class='danger' id='unlockBtn'" +
+      (state.unlockSucceeded || state.waiting ? " disabled" : "") + ">ERASE DATA AND UNLOCK</button></div>" +
+      "<button id='verifyContinue'" + (state.unlockSucceeded ? "" : " disabled") +
+      ">CONTINUE TO VERIFY &gt;</button></div>";
+    mainEl.innerHTML = html;
+    document.getElementById("unlockAck").addEventListener("change", function (e) {
+      state.unlockAck = e.target.checked; unlockButton();
+    });
+    document.getElementById("unlockWord").addEventListener("input", function (e) {
+      state.unlockWord = e.target.value; unlockButton();
+    });
+    document.getElementById("unlockBtn").addEventListener("click", function () {
+      if (!(state.unlockAck && state.unlockWord.trim() === "UNLOCK") || state.unlockSucceeded || state.waiting) return;
+      state.waiting = true; render();
+      setStatus("Waiting for on-device confirmation...");
+      addLog("$ fastboot -s " + SCENARIOS[state.scenario].serial + " oem unlock");
+      setTimeout(function () {
+        state.waiting = false; state.unlockSucceeded = true;
+        addLog("(bootloader) Bootloader is unlocked!");
+        addLog("OKAY [  3.000s]");
+        addLog("Finished. Total time: 3.000s");
+        addLog("[exit 0]");
+        render(); setStatus("Unlock command returned OKAY.");
+      }, 850);
+    });
+    document.getElementById("verifyContinue").addEventListener("click", function () {
+      state.step = 4; render();
+    });
+    unlockButton();
+    setStatus(state.unlockSucceeded ? "Unlock command returned OKAY." :
+      state.waiting ? "Waiting for on-device confirmation..." :
+      "Simulation mode - scenario: " + SCENARIOS[state.scenario].label);
+  }
+
+  function renderVerify() {
+    var html =
+      "<h1>REBOOT AND VERIFY</h1>" +
+      "<div class='panel'><pre class='mono'>" +
+      "The unlock is only confirmed when the phone boots back into fastboot\n" +
+      "and reports:\n\n" +
+      "    securestate: flashing_unlocked\n\n" +
+      "Click REBOOT TO BOOTLOADER. The phone will disconnect and reconnect\n" +
+      "in fastboot mode. Then click VERIFY UNLOCK." +
+      "</pre></div>" +
+      "<div class='info mono' id='verifyInfo'>" +
+      (state.verified ? "securestate:         flashing_unlocked\ncurrent-slot:        b\niswarrantyvoid:      yes" :
+       state.rebooted ? "Phone reconnected in fastboot mode.\nClick VERIFY UNLOCK." : "Not verified yet.") +
+      "</div>";
+    if (state.verified) {
+      html += "<div class='panel green'><div class='ptitle'>VERIFIED - securestate is flashing_unlocked</div>" +
+        "<div>The bootloader unlock is persistent.<br><br>" +
+        "Android will start at the setup wizard because userdata and<br>" +
+        "metadata were erased. ADB is off until you finish setup and<br>" +
+        "enable Developer Options &gt; USB debugging.<br><br>" +
+        "Redact the serial before posting the log file in the thread.</div></div>";
+    }
+    html += "<div class='row'><div class='left'>" +
+      "<button id='rebootBoot'" + (state.verified ? " disabled" : "") + ">REBOOT TO BOOTLOADER</button>" +
+      "<button id='verifyBtn'" + (state.rebooted && !state.verified ? "" : " disabled") + ">VERIFY UNLOCK</button>" +
+      "</div></div>" +
+      "<div class='row'><div class='left'>" +
+      "<button id='rebootAndroid'" + (state.verified && !state.rebootAndroid ? "" : " disabled") + ">REBOOT TO ANDROID</button>" +
+      "</div><button id='closeBtn'" + (state.verified ? "" : " disabled") + ">CLOSE</button></div>";
+    mainEl.innerHTML = html;
+    document.getElementById("rebootBoot").addEventListener("click", function () {
+      addLog("$ fastboot -s " + SCENARIOS[state.scenario].serial + " reboot bootloader");
+      addLog("Rebooting into bootloader                          OKAY [  0.000s]");
+      addLog("Finished. Total time: 0.200s");
+      addLog("[exit 0]");
+      addLog("# waiting for fastboot device to come back...");
+      addLog("$ fastboot devices");
+      addLog(SCENARIOS[state.scenario].serial + "\t fastboot");
+      state.rebooted = true; render(); setStatus("Phone back in fastboot. Click VERIFY UNLOCK.");
+    });
+    document.getElementById("verifyBtn").addEventListener("click", function () {
+      addLog("$ fastboot -s " + SCENARIOS[state.scenario].serial + " getvar securestate");
+      addLog("securestate: flashing_unlocked");
+      addLog("$ fastboot -s " + SCENARIOS[state.scenario].serial + " getvar current-slot");
+      addLog("current-slot: b");
+      addLog("$ fastboot -s " + SCENARIOS[state.scenario].serial + " getvar iswarrantyvoid");
+      addLog("iswarrantyvoid: yes");
+      addLog("Finished. Total time: 0.000s");
+      state.verified = true; render(); setStatus("VERIFIED: flashing_unlocked.");
+    });
+    document.getElementById("rebootAndroid").addEventListener("click", function () {
+      addLog("$ fastboot -s " + SCENARIOS[state.scenario].serial + " reboot");
+      addLog("Rebooting                                          OKAY [  0.000s]");
+      addLog("Finished. Total time: 0.200s");
+      addLog("[exit 0]");
+      state.rebootAndroid = true; render(); setStatus("Reboot command sent. Android will start at the setup wizard.");
+    });
+    document.getElementById("closeBtn").addEventListener("click", function () {
+      setStatus("Closed (in the real tool this exits).");
+    });
+    setStatus(state.verified ? "VERIFIED: flashing_unlocked." :
+      state.rebooted ? "Phone back in fastboot. Click VERIFY UNLOCK." :
+      state.rebootAndroid ? "Reboot command sent. Android will start at the setup wizard." :
+      "Simulation mode - scenario: " + SCENARIOS[state.scenario].label);
+  }
+
+  selEl.addEventListener("change", reset);
+  document.getElementById("reset").addEventListener("click", reset);
+  reset();
+})();
+</script>
+</body>
+</html>

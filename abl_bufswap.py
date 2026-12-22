@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """ABL CmdFlash buffer-swap bootloader unlock tool.
 
-Tested on: Motorola Moto G Play 2024 (fogona, XT2413-1), ABL
-U1TFS34.100-35-4-1. See README.md and docs/TECHNICAL-WRITEUP.md.
+Tested on hardware: Motorola Moto G Play 2024 (fogona, XT2413-1), ABL
+U1TFS34.100-35-4-1. Other fogona builds listed in docs/BUILD-COMPATIBILITY.md
+are statically checked only; the CLI blocks anything not in that list.
+See README.md and docs/TECHNICAL-WRITEUP.md.
 
 The exploit has three host-side phases:
   1. flash a non-package blob to debug_token -> expected FAIL; ABL's CmdFlash
@@ -33,6 +35,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Tuple
 from xml.sax.saxutils import quoteattr
+
+import abl_compat
 
 MAGIC_TOP = b"SINGLE_N_LONELY"
 MAGIC_END = b"LONELY_N_SINGLE"
@@ -291,6 +295,63 @@ def get_vars(fastboot: str, serial: Optional[str], logger: Logger,
     return vals
 
 
+def probe_device(fastboot: str, serial: Optional[str], logger: Logger) -> Dict[str, Optional[str]]:
+    return get_vars(fastboot, serial, logger,
+                    ["product", "securestate", "version-bootloader",
+                     "current-slot", "iswarrantyvoid"])
+
+
+def check_device_gate(vals: Dict[str, Optional[str]], args: argparse.Namespace,
+                      logger: Logger) -> Tuple[Optional[int], Optional[str]]:
+    """Apply the product/MBM/securestate gate used by exploit and unlock.
+
+    Returns (return_code_or_None, verdict). None means continue.
+    """
+    product = vals.get("product")
+    state = vals.get("securestate")
+    mbm = vals.get("version-bootloader")
+    if state is None:
+        logger.line("ERROR: could not read securestate; is the phone in fastboot?")
+        return 1, None
+    verdict = abl_compat.device_verdict(state, mbm, product)
+    logger.line(f"# product: {product or '<not reported>'}")
+    logger.line(f"# securestate: {state}")
+    logger.line(f"# version-bootloader: {mbm or '<not reported>'}")
+    logger.line(f"# compatibility verdict: {verdict}")
+
+    if verdict == "wrong_device":
+        logger.line("STOP: this tool only supports the Moto G Play 2024 (fogona / XT2413-1).")
+        logger.line(f"      fastboot reports product: {product or '<not reported>'}")
+        logger.line("      Nothing has been written. Do not continue on this phone.")
+        return 1, verdict
+    if verdict == "unlocked":
+        logger.line("Device is already flashing_unlocked; nothing to do.")
+        return 0, verdict
+    if verdict == "bad_state" and not getattr(args, "force", False):
+        logger.line(f"ERROR: unexpected securestate {state!r}; pass --force only if sure.")
+        return 1, verdict
+    if verdict == "unknown_bootloader":
+        logger.line("STOP: this fogona bootloader build is not in the statically checked list.")
+        logger.line(f"      MBM: {mbm or '<not reported>'}")
+        logger.line("      See docs/BUILD-COMPATIBILITY.md. Nothing has been written.")
+        return 1, verdict
+    info = abl_compat.ALLOWED_MBM.get(mbm or "")
+    if verdict == "checked_untested":
+        if not getattr(args, "allow_untested_build", False):
+            logger.line("STOP: this bootloader is STATICALLY CHECKED ONLY and has NOT been tested")
+            logger.line("      on hardware. It may fail, wipe the phone, or leave it unrecoverable.")
+            logger.line(f"      Build: {info[0]} (Android {info[1]})")
+            logger.line("      Read docs/BUILD-COMPATIBILITY.md and docs/SAFETY-AND-RECOVERY.md,")
+            logger.line("      then re-run with --allow-untested-build if you accept the risk.")
+            return 2, verdict
+        logger.line("WARNING: UNTESTED BOOTLOADER (STATIC CHECK ONLY) - proceeding because")
+        logger.line("         --allow-untested-build was supplied. This may brick the phone.")
+        logger.line(f"         Build: {info[0]} (Android {info[1]})")
+    elif verdict == "tested":
+        logger.line("# tested fogona 35-4-1 bootloader matched")
+    return None, verdict
+
+
 def ensure_payloads(payload_dir: Path, rebuild: bool = False) -> Dict[str, bytes]:
     files = {n: payload_dir / n for n in ("nonpkg_A.bin", "pkg_empty_recipe.bin")}
     if not rebuild and all(p.exists() for p in files.values()):
@@ -317,20 +378,40 @@ def cmd_build(args: argparse.Namespace) -> int:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
+    keys = ("product", "securestate", "version-bootloader", "current-slot", "iswarrantyvoid")
     if args.dry_run:
         print("Dry-run plan (no device access):")
-        for key in ("securestate", "current-slot", "iswarrantyvoid"):
+        for key in keys:
             print("  " + " ".join(fastboot_cmd(args.fastboot, args.serial, ["getvar", key])))
         return 0
     logger = Logger(Path(args.log_dir) if args.log_dir else None)
     try:
-        vals = get_vars(args.fastboot, args.serial, logger,
-                        ["securestate", "current-slot", "iswarrantyvoid"])
-        for k, v in vals.items():
+        vals = probe_device(args.fastboot, args.serial, logger)
+        for k in keys:
+            v = vals.get(k)
             print(f"{k}: {v if v is not None else '<not reported>'}")
         if vals.get("securestate") is None:
             print("ERROR: fastboot did not report securestate (is the phone in fastboot?)")
             return 1
+        verdict = abl_compat.device_verdict(vals.get("securestate"),
+                                            vals.get("version-bootloader"),
+                                            vals.get("product"))
+        print(f"verdict: {verdict}")
+        if verdict == "tested":
+            print("RESULT: tested fogona 35-4-1 build matched.")
+        elif verdict == "checked_untested":
+            info = abl_compat.ALLOWED_MBM.get(vals.get("version-bootloader") or "", ("?", "?", False))
+            print(f"RESULT: {info[0]} (Android {info[1]}) is STATICALLY CHECKED ONLY; "
+                  "UNTESTED on hardware.")
+            print("        Use exploit/unlock with --allow-untested-build to accept the risk.")
+        elif verdict == "wrong_device":
+            print("RESULT: STOP - wrong phone (not fogona). Do not continue.")
+        elif verdict == "unknown_bootloader":
+            print("RESULT: STOP - bootloader build not in checked list. Do not continue.")
+        elif verdict == "unlocked":
+            print("RESULT: already flashing_unlocked.")
+        else:
+            print(f"RESULT: unexpected securestate {vals.get('securestate')!r}.")
         return 0
     finally:
         logger.close()
@@ -342,9 +423,11 @@ def cmd_exploit(args: argparse.Namespace) -> int:
         nonpkg = payload_dir / "nonpkg_A.bin"
         pkg = payload_dir / "pkg_empty_recipe.bin"
         print("Dry-run plan (no device access):")
-        print(f"  fastboot getvar securestate  # expect oem_locked")
+        print("  fastboot getvar product securestate version-bootloader  # gate check")
         print(f"  fastboot flash {args.partition} {nonpkg}  # expect FAILED")
         print(f"  fastboot flash {args.partition} {pkg}  # expect OKAY")
+        print("  # non-fogona or unchecked MBM is blocked; statically checked but untested")
+        print("  # builds require --allow-untested-build")
         print("  then: fastboot oem unlock (with --confirm-data-wipe) and on-device confirmation")
         return 0
     logger = Logger(Path(args.log_dir) if args.log_dir else None)
@@ -356,18 +439,10 @@ def cmd_exploit(args: argparse.Namespace) -> int:
         logger.line(f"# payloads: {nonpkg} ({sha256_hex(payloads['nonpkg_A.bin'])})")
         logger.line(f"#          {pkg} ({sha256_hex(payloads['pkg_empty_recipe.bin'])})")
 
-        vals = get_vars(args.fastboot, args.serial, logger, ["securestate"])
-        state = vals.get("securestate")
-        if state is None:
-            logger.line("ERROR: could not read securestate; is the phone in fastboot?")
-            return 1
-        logger.line(f"# baseline securestate: {state}")
-        if state == "flashing_unlocked":
-            logger.line("Device is already flashing_unlocked; nothing to do.")
-            return 0
-        if state != "oem_locked" and not args.force:
-            logger.line(f"ERROR: unexpected securestate {state!r}; pass --force only if sure.")
-            return 1
+        vals = probe_device(args.fastboot, args.serial, logger)
+        gate_rc, verdict = check_device_gate(vals, args, logger)
+        if gate_rc is not None:
+            return gate_rc
 
         # Phase A: non-package debug_token flash. Must FAIL after swapping A/B.
         rc_a, out_a = run_process(
@@ -391,7 +466,8 @@ def cmd_exploit(args: argparse.Namespace) -> int:
         logger.line("")
         logger.line("NEXT STEP (physical confirmation required):")
         serial_opt = f"--serial {args.serial} " if args.serial else ""
-        logger.line(f"  python3 abl_bufswap.py unlock {serial_opt}--confirm-data-wipe")
+        untested_opt = " --allow-untested-build" if verdict == "checked_untested" else ""
+        logger.line(f"  python3 abl_bufswap.py unlock {serial_opt}--confirm-data-wipe{untested_opt}")
         logger.line("  On the phone: Volume keys to select UNLOCK THE BOOTLOADER, then Power.")
         return 0
     finally:
@@ -405,20 +481,19 @@ def cmd_unlock(args: argparse.Namespace) -> int:
         return 2
     if args.dry_run:
         print("Dry-run plan (no device access):")
+        print("  # live run checks product/MBM/securestate first; non-fogona and unchecked")
+        print("  # builds are blocked, statically checked but untested builds need")
+        print("  # --allow-untested-build")
         print("  fastboot oem unlock  # blocks for on-device confirmation")
         print("  On phone: volume keys -> UNLOCK THE BOOTLOADER, then Power")
         print("  Then reboot to bootloader and verify securestate == flashing_unlocked")
         return 0
     logger = Logger(Path(args.log_dir) if args.log_dir else None)
     try:
-        vals = get_vars(args.fastboot, args.serial, logger, ["securestate"])
-        state = vals.get("securestate")
-        if state == "flashing_unlocked":
-            logger.line("Device is already flashing_unlocked; nothing to do.")
-            return 0
-        if state is not None and state != "oem_locked" and not args.force:
-            logger.line(f"ERROR: unexpected securestate {state!r}; pass --force only if sure.")
-            return 1
+        vals = probe_device(args.fastboot, args.serial, logger)
+        gate_rc, verdict = check_device_gate(vals, args, logger)
+        if gate_rc is not None:
+            return gate_rc
         logger.line("Starting `fastboot oem unlock` (no code).")
         logger.line("ON THE PHONE: use Volume keys to move the marker to `UNLOCK THE BOOTLOADER`, then press Power.")
         logger.line("WARNING: userdata and metadata will be erased on confirmation.")
@@ -440,17 +515,18 @@ def cmd_unlock(args: argparse.Namespace) -> int:
 
 
 def cmd_verify(args: argparse.Namespace) -> int:
+    keys = ("product", "securestate", "version-bootloader", "current-slot", "iswarrantyvoid")
     if args.dry_run:
         print("Dry-run plan (no device access):")
-        for key in ("securestate", "current-slot", "iswarrantyvoid"):
+        for key in keys:
             print("  " + " ".join(fastboot_cmd(args.fastboot, args.serial, ["getvar", key])))
         print("  expect securestate == flashing_unlocked")
         return 0
     logger = Logger(Path(args.log_dir) if args.log_dir else None)
     try:
-        vals = get_vars(args.fastboot, args.serial, logger,
-                        ["securestate", "current-slot", "iswarrantyvoid"])
-        for k, v in vals.items():
+        vals = get_vars(args.fastboot, args.serial, logger, list(keys))
+        for k in keys:
+            v = vals.get(k)
             print(f"{k}: {v if v is not None else '<not reported>'}")
         if vals.get("securestate") == "flashing_unlocked":
             print("VERIFIED: securestate is flashing_unlocked (persistent unlock).")
@@ -495,11 +571,15 @@ def build_parser() -> argparse.ArgumentParser:
                             help="directory containing/building payload files (default: payloads)")
             sp.add_argument("--partition", default="debug_token",
                             help="special partition name matching ABL debug_token branch (default: debug_token)")
+            sp.add_argument("--allow-untested-build", action="store_true",
+                            help="required for statically checked but hardware-untested fogona builds")
             sp.add_argument("--force", action="store_true",
                             help="continue even if baseline securestate is unexpected")
         if name == "unlock":
             sp.add_argument("--confirm-data-wipe", action="store_true",
                             help="required: acknowledge userdata + metadata will be erased")
+            sp.add_argument("--allow-untested-build", action="store_true",
+                            help="required for statically checked but hardware-untested fogona builds")
             sp.add_argument("--force", action="store_true",
                             help="continue even if baseline securestate is unexpected")
         sp.set_defaults(func=func)

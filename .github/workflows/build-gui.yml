@@ -1,0 +1,110 @@
+name: build-gui
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            py: python
+            artifact: MotoFogonaUnlock-windows-x64
+            path: dist/MotoFogonaUnlock.exe
+          - os: ubuntu-22.04
+            py: python3
+            artifact: MotoFogonaUnlock-linux-x64
+            path: dist/MotoFogonaUnlock-linux-x64.tar.gz
+          - os: macos-latest
+            py: python
+            artifact: MotoFogonaUnlock-macos
+            path: dist/MotoFogonaUnlock-macos.zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python (Windows / macOS)
+        if: runner.os != 'Linux'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3 python3-tk python3-pip
+
+      - name: Run offline tests
+        shell: bash
+        run: ${{ matrix.py }} -m unittest discover -s tests -v
+
+      - name: Install PyInstaller
+        shell: bash
+        run: |
+          if [ "${{ runner.os }}" = "Linux" ]; then
+            ${{ matrix.py }} -m pip install --user pyinstaller
+          else
+            ${{ matrix.py }} -m pip install --upgrade pip pyinstaller
+          fi
+
+      - name: Build GUI (Windows)
+        if: runner.os == 'Windows'
+        run: ${{ matrix.py }} -m PyInstaller --noconfirm --clean --onefile --windowed --name MotoFogonaUnlock abl_bufswap_gui.py
+
+      - name: Build GUI (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          ${{ matrix.py }} -m PyInstaller --noconfirm --clean --onefile --name MotoFogonaUnlock abl_bufswap_gui.py
+          cd dist
+          tar -czf MotoFogonaUnlock-linux-x64.tar.gz MotoFogonaUnlock
+          ls -l
+
+      - name: Build GUI (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          ${{ matrix.py }} -m PyInstaller --noconfirm --clean --windowed --name MotoFogonaUnlock abl_bufswap_gui.py
+          cd dist
+          zip -r MotoFogonaUnlock-macos.zip MotoFogonaUnlock.app
+          ls -l
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.path }}
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create checksums
+        run: |
+          cd artifacts
+          find . -type f ! -name SHA256SUMS.txt -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Attach artifacts to release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/**/*.exe
+            artifacts/**/*.tar.gz
+            artifacts/**/*.zip
+            artifacts/SHA256SUMS.txt

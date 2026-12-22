@@ -1,5 +1,5 @@
 PYTHON ?= python3
-VERSION ?= 1.0.0
+VERSION ?= 1.1.0
 
 .PHONY: test build dist clean
 

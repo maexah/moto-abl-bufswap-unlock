@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.1.0 — 2026-12-22
+
+- Added guided Tkinter GUI (`abl_bufswap_gui.py`) with `--demo` simulation
+  mode and static HTML preview (`preview/gui-test-build.html`).
+- Added shared compatibility allowlist (`abl_compat.py`) after statically
+  checking all 21 distinct fogona bootloader builds (Android 13 and Android 14
+  carrier variants) from the public firmware mirror. Only `35-4-1` is
+  hardware-tested; the other 20 are statically checked only.
+- GUI and CLI now hard-block non-fogona phones and unchecked bootloaders;
+  the 20 statically checked builds require explicit untested-risk
+  acknowledgement (`--allow-untested-build` / GUI checkbox). CLI `check`
+  also reports product and version-bootloader.
+- Added `docs/BUILD-COMPATIBILITY.md` with the 21-build static audit table,
+  `docs/GUI.md`, manual fastboot-first documentation, updated safety docs and
+  warnings.
+- Added `build-gui` GitHub Actions workflow for Windows/Linux/macOS PyInstaller
+  artifacts (manual dispatch; release assets on `v*` tags).
+- Expanded offline tests to 27.
+
 ## 1.0.0 — 2026-12-18
 
 - Initial public release of the Moto G Play 2024 (`fogona`) ABL `CmdFlash`

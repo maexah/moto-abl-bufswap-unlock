@@ -3,9 +3,24 @@
 ## Scope
 
 This repository documents and automates a **bootloader unlock** that relies
-on an ABL logic bug found in the Motorola Moto G Play 2024 (`fogona`)
-`U1TFS34.100-35-4-1` bootloader. It is intended for the device owner, on a
-device they can wipe, recover, or lose.
+on an ABL logic bug found in the Motorola Moto G Play 2024 (`fogona`,
+XT2413-1/-2/-3/-V). It is intended for the device owner, on a device they can
+wipe, recover, or lose.
+
+**Hardware-tested only on `U1TFS34.100-35-4-1`.** All 21 fogona bootloader
+builds available on the public firmware mirror were checked statically and
+are listed in [`BUILD-COMPATIBILITY.md`](BUILD-COMPATIBILITY.md). The other 20
+Android 13/14 builds are **statically checked only and untested on hardware**;
+they may fail, leave the phone locked with userdata erased, or brick it
+unrecoverably. Android 13 builds also ship older TZ/keymaster components than
+the tested build, so persistence after unlock is less certain.
+
+The GUI and CLI hard-block non-fogona phones and unchecked bootloaders; the
+20 statically checked builds require an explicit untested-risk acknowledgement
+(`--allow-untested-build` in the CLI, a checkbox in the GUI). Manual fastboot
+commands have no such enforcement: if you run them manually, check `product`
+and `version-bootloader` against the compatibility table yourself. Manual
+commands are the preferred path when you know exactly what you are doing.
 
 It is **not** a generic Qualcomm secure-boot bypass. Do not run it on a
 device you do not own or on a daily driver without backups and a recovery
@@ -16,10 +31,14 @@ plan.
 | Step | Changes | Persistent? |
 |---|---|---|
 | `build` | Writes local payload files only | Host files |
-| `check`/`verify` | Reads fastboot variables only | No |
+| `check`/`verify` | Reads fastboot variables only (product, securestate, version-bootloader, slot, warranty) | No |
+| `exploit` preflight | Blocks non-fogona phone, unchecked bootloader, unexpected securestate; requires `--allow-untested-build` on the 20 statically checked builds | No |
 | `exploit` Phase A | Fastboot RAM buffers; clears alternate buffer | No (cleared by reboot) |
 | `exploit` Phase B | Fastboot RAM state2 `0x3579`; zero partition/DeviceInfo writes | No (cleared by reboot) |
-| `unlock --confirm-data-wipe` | Erases `userdata` + `metadata`; repeats fuse-2 write; writes keymaster DeviceInfo `record[7]=0`; boot state `0x77ee` | **Yes** |
+| `unlock --confirm-data-wipe` | Same preflight gate; erases `userdata` + `metadata`; repeats fuse-2 write; writes keymaster DeviceInfo `record[7]=0`; boot state `0x77ee` | **Yes** |
+
+The GUI applies the same gates plus required checkboxes and typed `UNLOCK`
+before the unlock button becomes available.
 
 The tested device already had fuse index 2 bit 1 blown (`ReadFuse(2)=3`).
 The unlock flow still calls the normal fuse-write path; on units where the
@@ -39,6 +58,13 @@ fuse is not yet blown, that write blows it. **The fuse is one-way.**
 - **No undo:** Re-locking may be possible depending on firmware/signatures,
   but is not guaranteed or documented here. The QFPROM fuse bit cannot be
   cleared.
+- **Untested builds (20 of 21):** Static analysis found the same ABL exploit
+  path, but no phone with those builds has been through Phase A/B/unlock.
+  A failed unlock can leave the phone locked with userdata erased. On Android
+  13 builds the older TZ/keymaster persistence path is not hardware-proven.
+- **Manual commands bypass tool guards:** If you run raw fastboot commands,
+  the CLI/GUI allowlist cannot stop you. Verify the exact `version-bootloader`
+  against `docs/BUILD-COMPATIBILITY.md` before flashing anything.
 - **On-device confirmation is required:** `0x30ad0(1)` blocks until a human
   selects `UNLOCK THE BOOTLOADER` and presses Power. The CLI never bypasses
   or automates this confirmation; if you choose `DO NOT UNLOCK`, the flow
@@ -48,8 +74,12 @@ fuse is not yet blown, that write blows it. **The fuse is one-way.**
 ## Preflight checklist
 
 1. Confirm the phone model/codename/build:
-   - Moto G Play 2024 (`fogona`, XT2413-1)
-   - ABL build `U1TFS34.100-35-4-1` (this tool was verified only on this one)
+   - Moto G Play 2024 (`fogona`, XT2413-1/-2/-3/-V); `fastboot getvar product`
+     must report `fogona` (or `fogona_g`).
+   - Check the exact `fastboot getvar version-bootloader` string against the
+     21 allowed MBM strings in [`BUILD-COMPATIBILITY.md`](BUILD-COMPATIBILITY.md).
+     `U1TFS34.100-35-4-1` is hardware-tested; the other 20 are statically
+     checked only and untested on hardware.
 2. Confirm the device is in fastboot and visible with `fastboot devices`.
 3. Use `--serial <SERIAL>` to avoid touching a different connected device.
 4. Confirm `securestate` is `oem_locked` (or already `flashing_unlocked`, in
@@ -71,6 +101,18 @@ fuse is not yet blown, that write blows it. **The fuse is one-way.**
    `DO NOT UNLOCK THE BOOTLOADER`.
 
 ## Recovery notes
+
+### If the gate says wrong phone / unsupported bootloader / untested
+
+- `wrong_device`: `getvar product` is not `fogona`/`fogona_g`. Stop; nothing
+  was written. The exploit is not for other Motorola phones.
+- `unknown_bootloader`: the exact `version-bootloader` is not in the 21-build
+  table. Stop; nothing was written. Post the string in the thread to have it
+  checked. Manual commands are not supported on unchecked builds.
+- `checked_untested`: the build is in the table but has never been tested on
+  hardware. Re-run with `--allow-untested-build` (CLI) or tick the untested
+  checkbox (GUI) only if you accept the risk in this document. On Android 13
+  builds, expect extra uncertainty around TZ/keymaster persistence.
 
 ### If Phase A or Phase B behaves unexpectedly
 

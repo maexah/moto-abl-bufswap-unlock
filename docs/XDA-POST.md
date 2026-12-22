@@ -11,10 +11,18 @@ I unlocked the bootloader on my spare **Motorola Moto G Play 2024**
 bug in ABL's `CmdFlash` fastboot handler combined with the `debug_token`
 engineering-state post-validator.
 
-**Tested on:** `fogona` XT2413-1, build `U1TFS34.100-35-4-1`, slot `b`,
-Cricket CID `0x0033`, UFS storage.
+**Tested on hardware:** `fogona` XT2413-1, build `U1TFS34.100-35-4-1`, slot
+`b`, Cricket CID `0x0033`, UFS storage.
 
-**Code, payloads, full write-up and raw test log:**
+**Statically checked builds:** all 21 distinct `fogona` bootloader builds
+available on the public firmware mirror (Android 13 and Android 14 carrier
+variants) have the same ABL exploit path. Only `U1TFS34.100-35-4-1` has been
+run on a real phone. The other 20 are **statically checked only and UNTESTED on
+hardware** — you may try them at your own risk with the untested
+acknowledgement, and they may fail, wipe the phone, or brick it unrecoverably.
+Full table and residual risks: `docs/BUILD-COMPATIBILITY.md`.
+
+**Code, payloads, GUI, CLI, full write-up and raw test log:**
 https://github.com/maexah/moto-abl-bufswap-unlock
 
 > **WARNING — READ BEFORE DOING ANYTHING**
@@ -22,10 +30,21 @@ https://github.com/maexah/moto-abl-bufswap-unlock
 > - **This erases `userdata` and `metadata`** when you confirm the unlock.
 > - **It permanently unlocks the bootloader** (and may blow the unlock fuse
 >   if it is not already blown). There is no undo.
-> - **It is only tested on `fogona` build `U1TFS34.100-35-4-1`.** Other
->   builds/models may have different ABL code and could fail or brick.
+> - **Only `fogona` build `U1TFS34.100-35-4-1` is tested on hardware.**
+>   Twenty other Android 13/14 `fogona` builds are statically checked only
+>   and untested on a phone; they could fail or leave it unrecoverable.
+>   Other Motorola phones and unchecked bootloaders are blocked by the GUI
+>   and CLI.
 > - Use a device you own and can afford to lose. Back up first.
 > - No Motorola firmware binaries are included in the repo.
+
+**Three ways to run it:** manual `fastboot` commands (preferred if you know
+what you are doing — raw commands have no built-in guards), the Python CLI
+(`abl_bufswap.py`), or the new Tkinter GUI (`abl_bufswap_gui.py`, with a
+`--demo` mode to click through the whole flow without a phone). The CLI and
+GUI hard-block wrong phones and unchecked builds; the 20 statically checked
+builds require `--allow-untested-build` (CLI) or the untested-risk checkbox
+(GUI). All paths keep the on-phone confirmation step.
 
 ---
 
@@ -67,11 +86,15 @@ Full address-level analysis:
 
 ## Requirements
 
-- Linux/macOS host (or any environment with Python and `fastboot`)
-- Python 3.8+ (standard library only)
+- Linux/macOS/Windows host (manual commands need only fastboot; the CLI needs
+  Python 3.8+ standard library; the GUI needs Python + Tkinter or a packaged
+  GUI build)
 - Android platform-tools (`adb` + `fastboot`)
-- USB cable, charged device
-- Moto G Play 2024 `fogona` on `U1TFS34.100-35-4-1` (other builds not tested)
+- USB cable, charged device; Motorola USB driver on Windows if needed
+- Moto G Play 2024 `fogona` (`getvar product` = `fogona` / `fogona_g`) on one
+  of the 21 checked builds in `docs/BUILD-COMPATIBILITY.md`. Only
+  `U1TFS34.100-35-4-1` is hardware-tested; the other 20 are statically
+  checked only and untested on hardware.
 
 ## Step-by-step
 
@@ -83,6 +106,8 @@ cd moto-abl-bufswap-unlock
 
 python3 -m unittest discover -s tests -v
 python3 abl_bufswap.py build
+# try the GUI with no phone attached:
+python3 abl_bufswap_gui.py --demo
 ```
 
 Expected payload hashes:
@@ -115,15 +140,25 @@ python3 abl_bufswap.py check --serial <SERIAL>
 Expected:
 
 ```text
+product: fogona
 securestate: oem_locked
+version-bootloader: MBM-3.0-fogona-8a6797a117f-240930-U1TFS34.100-35-4-1-21139
 current-slot: b
 iswarrantyvoid: yes
+verdict: tested
 ```
+
+`check` prints `checked_untested` for the 20 statically checked builds (then
+`exploit`/`unlock` need `--allow-untested-build`), and `wrong_device` /
+`unknown_bootloader` / `unlocked` / `bad_state` when the gate blocks. The GUI
+shows the same warning with a required checkbox.
 
 ### 4. Run Phase A + Phase B (RAM-only)
 
 ```bash
 python3 abl_bufswap.py exploit --serial <SERIAL>
+# on a statically checked but hardware-untested build, only after accepting the risk:
+python3 abl_bufswap.py exploit --serial <SERIAL> --allow-untested-build
 ```
 
 You should see output like:
@@ -143,6 +178,7 @@ instead of `FAILED`, stop and inspect; do not run unlock blindly.
 
 ```bash
 python3 abl_bufswap.py unlock --serial <SERIAL> --confirm-data-wipe
+# add --allow-untested-build on a statically checked but untested build
 ```
 
 The command blocks while the phone shows the confirmation screen.
@@ -188,19 +224,30 @@ available until you enable Developer Options + USB debugging after setup.
 
 ---
 
-## Manual fastboot equivalent
+## Manual fastboot commands (preferred if you know what you are doing)
+
+Raw `fastboot` commands have no GUI/CLI guards, so verify every step yourself.
+These work for the 21 checked `fogona` builds; only `35-4-1` is hardware-tested,
+the other 20 are statically checked only and may fail or brick the phone. Do
+not run them on another Motorola model or an unchecked bootloader build.
 
 ```bash
-fastboot -s <SERIAL> getvar securestate
+fastboot devices
+fastboot -s <SERIAL> getvar product             # must be fogona / fogona_g
+fastboot -s <SERIAL> getvar version-bootloader  # must match docs/BUILD-COMPATIBILITY.md
+fastboot -s <SERIAL> getvar securestate         # must be oem_locked
 fastboot -s <SERIAL> flash debug_token payloads/nonpkg_A.bin
-# expected FAILED
+# expected FAILED; do not continue if it succeeds
 fastboot -s <SERIAL> flash debug_token payloads/pkg_empty_recipe.bin
-# expected OKAY
+# expected OKAY with Validating/Committing empty.recipe.xml
 fastboot -s <SERIAL> oem unlock
 # select UNLOCK THE BOOTLOADER + Power
 fastboot -s <SERIAL> reboot bootloader
 fastboot -s <SERIAL> getvar securestate   # expect flashing_unlocked
 ```
+
+If Phase A returns `OKAY` or Phase B fails, reboot and stop. Do not reboot
+between the two `flash debug_token` commands.
 
 ---
 
@@ -227,12 +274,14 @@ transcript is in the repo under `evidence/run-2026-12-18.log`.
   Start again from Phase A without rebooting.
 - **ADB missing after unlock** — expected while Android is at fresh-setup
   with USB debugging off.
-- **Will this work on other Moto devices/builds?** Not automatically. The
-  repo includes a porting checklist; verify the same ABL branch structure
-  before testing. Do not blindly run on a daily driver.
+- **Will this work on other Moto devices/builds?** Not other phones: the GUI/CLI hard-block anything whose `product` is not `fogona`. For this phone, all 21 available Android 13/14 `fogona` bootloader builds were statically checked and accepted; only `35-4-1` is hardware-tested, the other 20 are untested and require the untested-risk acknowledgement. Unchecked builds and other models are blocked; post your `version-bootloader` in the thread if it is not in the compatibility table.
 - **Data safety:** `exploit` only changes RAM; `unlock` is the permanent,
   destructive step. The CLI refuses `unlock` unless `--confirm-data-wipe` is
-  supplied and never automates the on-screen button press.
+  supplied (plus `--allow-untested-build` on untested builds) and never
+  automates the on-screen button press. The GUI requires checkboxes and typing
+  `UNLOCK` before the final button is enabled, and still leaves the physical
+  Volume/Power confirmation to you. Manual commands have no gates: verify
+  `product`, `version-bootloader` and every output yourself.
 
 ## Credits / license
 

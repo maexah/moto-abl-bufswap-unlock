@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "abl-bufswap-unlock"
-version = "1.0.0"
+version = "1.1.0"
 description = "Reproducible ABL CmdFlash buffer-swap bootloader unlock for Moto G Play 2024 (fogona)"
 readme = "README.md"
 requires-python = ">=3.8"
