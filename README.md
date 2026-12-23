@@ -5,11 +5,7 @@ Reproducible **bootloader unlock** for the Motorola Moto G Play 2024
 reusable CLI for testing devices with the same ABL logic.
 
 **Status: verified success on the spare `fogona` test unit (2026-12-18):**
-`fastboot getvar securestate` → `flashing_unlocked` after reboot. See
-[`docs/RESULT-fogona-2026-12-18.md`](docs/RESULT-fogona-2026-12-18.md) and
-the redacted transcript in
-[`evidence/run-2026-12-18.log`](evidence/run-2026-12-18.log). XDA post draft:
-[`docs/XDA-POST.md`](docs/XDA-POST.md).
+`fastboot getvar securestate` → `flashing_unlocked` after reboot.
 [Latest release](https://github.com/maexah/moto-abl-bufswap-unlock/releases/latest).
 
 > **Tested on hardware only on `U1TFS34.100-35-4-1`.** All 21 distinct
@@ -40,8 +36,7 @@ if Phase A does not fail or Phase B does not return `OKAY`.
 3. **GUI** — `abl_bufswap_gui.py` (Tkinter, Linux/macOS/Windows with Python +
    tkinter) walks through the same steps with checkboxes and typed
    confirmations. Try it with no phone using `--demo`; details in
-   [`docs/GUI.md`](docs/GUI.md). A static click-through preview is in
-   [`preview/gui-test-build.html`](preview/gui-test-build.html).
+   [`docs/GUI.md`](docs/GUI.md).
 
 All three paths require the same payload hashes, the same Phase A/B result
 (`FAILED` then `OKAY`), and confirmation on the phone screen (Volume keys to
@@ -128,7 +123,6 @@ above also handles the fuse write itself on devices where it is still 0.
 ├── abl_bufswap.py              # reusable build/check/exploit/unlock/verify CLI
 ├── abl_bufswap_gui.py          # guided Tkinter GUI (--demo simulation mode)
 ├── abl_compat.py               # shared product/MBM allowlist + static-check table
-├── preview/gui-test-build.html # static click-through UI preview
 ├── payloads/
 │   ├── nonpkg_A.bin            # 0x100 'A' control blob
 │   └── pkg_empty_recipe.bin    # minimal SINGLE_N_LONELY package (0x3500 bytes)
@@ -137,11 +131,7 @@ above also handles the fuse write itself on devices where it is still 0.
 │   ├── TECHNICAL-WRITEUP.md    # ABL address-level analysis
 │   ├── BUILD-COMPATIBILITY.md  # 21-build static audit, MBM allowlist, risks
 │   ├── GUI.md                  # GUI test/demo mode and packaging notes
-│   ├── RESULT-fogona-2026-12-18.md  # actual tested-device result
-│   ├── SAFETY-AND-RECOVERY.md  # risks, preflight, recovery
-│   ├── XDA-POST.md             # XDA-Developers post draft (Markdown)
-│   └── XDA-POST-BBCode.txt     # forum-ready BBCode version
-├── evidence/run-2026-12-18.log # redacted fastboot transcript from the test unit
+│   └── SAFETY-AND-RECOVERY.md  # risks, preflight, recovery
 ├── scripts/make-release.sh     # builds release archives + SHA256SUMS
 ├── Makefile                    # test/build/dist/clean targets
 ├── pyproject.toml              # optional `pipx install .` entry point
@@ -457,7 +447,7 @@ model/build (or adding a newly checked build to the allowlist):
 4. Keep a stock fastboot restore path and backups. Do not commit proprietary
    firmware or personal device data to a public repo.
 
-## Evidence and technical details
+## Documentation
 
 - [`docs/BUILD-COMPATIBILITY.md`](docs/BUILD-COMPATIBILITY.md) — static audit
   of all 21 fogona bootloader builds, exact MBM allowlist, per-build globals,
@@ -467,13 +457,8 @@ model/build (or adding a newly checked build to the allowlist):
 - [`docs/TECHNICAL-WRITEUP.md`](docs/TECHNICAL-WRITEUP.md) — exact ABL
   addresses, validator order, package layout, transaction verification, and
   unlock flow.
-- [`docs/RESULT-fogona-2026-12-18.md`](docs/RESULT-fogona-2026-12-18.md) —
-  tested device, commands, and before/after state.
 - [`docs/SAFETY-AND-RECOVERY.md`](docs/SAFETY-AND-RECOVERY.md) — risks,
   preflight checklist, and recovery notes.
-- [`evidence/run-2026-12-18.log`](evidence/run-2026-12-18.log) — host
-  fastboot transcript from the successful test run (device serial redacted;
-  unmodified raw transcript kept in the private research archive).
 
 ## License
 

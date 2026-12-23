@@ -3,7 +3,7 @@
 ## 1.1.0 — 2026-12-22
 
 - Added guided Tkinter GUI (`abl_bufswap_gui.py`) with `--demo` simulation
-  mode and static HTML preview (`preview/gui-test-build.html`).
+  mode.
 - Added shared compatibility allowlist (`abl_compat.py`) after statically
   checking all 21 distinct fogona bootloader builds (Android 13 and Android 14
   carrier variants) from the public firmware mirror. Only `35-4-1` is
@@ -31,8 +31,7 @@
     `e075f2f51cad23d0537186cfcd50f911ea954f9c2e32a437f45327f1b7899bbb`
   - `pkg_empty_recipe.bin` — SHA-256
     `1dd72227508ca33b74a35bac40a0b8cf6d27dd25abb1bd53817930d6da85c9c3`
-- Added offline test suite (11 tests), technical write-up, safety/recovery
-  guide, tested-device result, redacted evidence transcript, and XDA post
-  draft.
+- Added offline test suite (11 tests), technical write-up, and safety/recovery
+  guide.
 - Verified on the spare `fogona` XT2413-1 test unit: `securestate:
   oem_locked` → `flashing_unlocked` across reboot.

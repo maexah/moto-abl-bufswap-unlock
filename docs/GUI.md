@@ -23,9 +23,6 @@ the window switches between:
 7. Different Motorola phone (wrong `product`, hard stop)
 8. Unchecked fogona bootloader (hard stop)
 
-`preview/gui-test-build.html` is a static click-through version of the same
-screens for browser review.
-
 ## Run live (talks to the connected phone)
 
 ```bash
